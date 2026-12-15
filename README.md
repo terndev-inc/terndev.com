@@ -18,6 +18,17 @@ Stop the preview with:
 docker compose down
 ```
 
+## JavaScript quality checks
+
+The Desloppify workflow runs on pull requests into `main` that change `script.js`
+or its scan configuration. Once the workflow is on `main`, it can also be run
+manually from **Actions → Desloppify → Run workflow**.
+
+Open the run's **Summary** for ESLint findings and the **Scan and report** log
+for the full scan. This check is report-only: it does not scan HTML or CSS,
+enforce a score, use an AI reviewer, or deploy the site. No secrets or extra
+accounts are needed.
+
 ## cPanel connection
 
 The production site uses the Spaceship cPanel account for `terndev.com`:
