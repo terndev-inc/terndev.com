@@ -1,0 +1,58 @@
+name: Desloppify
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'script.js'
+      - '.github/desloppify/**'
+      - '.github/workflows/desloppify.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: TernDev JavaScript health report
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Prepare isolated scan directory
+        run: |
+          mkdir "$RUNNER_TEMP/desloppify"
+          cp .github/desloppify/{package.json,package-lock.json,eslint.config.mjs} \
+            script.js "$RUNNER_TEMP/desloppify/"
+      - name: Install scanners
+        working-directory: ${{ runner.temp }}/desloppify
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          python -m pip install 'desloppify[treesitter]==1.0'
+      - name: Scan and report
+        working-directory: ${{ runner.temp }}/desloppify
+        env:
+          npm_config_offline: 'true'
+          NO_COLOR: '1'
+        run: |
+          desloppify --lang javascript --exclude eslint.config.mjs --exclude node_modules \
+            scan --path . --profile ci --no-badge
+          desloppify --lang javascript show script.js
+          {
+            echo '## Desloppify: TernDev `script.js`'
+            echo
+            echo 'ESLint findings are shown below. See the scan log for other detectors and scores.'
+            echo 'The site loads this script from `index.html`; an orphan warning does not mean it is unused.'
+            echo
+            echo '```text'
+            desloppify --lang javascript show eslint_warning
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
